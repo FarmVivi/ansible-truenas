@@ -282,6 +282,10 @@ def main():
     # Reading the old name there raises KeyError: 'ro' and fails the task.
     ro_key = "readonly" if is_scale_25_10 else "ro"
 
+    # The same release renamed 'abe', and moved 'hostsallow' and 'hostsdeny'
+    # into the purpose-specific 'options' dictionary.
+    abe_key = "access_based_share_enumeration" if is_scale_25_10 else "abe"
+
     # Look up the share
     try:
         share_info = mw.call("sharing.smb.query",
@@ -313,11 +317,18 @@ def main():
             if purpose is not None:
                 arg['purpose'] = purpose
 
+            hosts = {}
             if hostsallow is not None:
-                arg['hostsallow'] = hostsallow
+                hosts['hostsallow'] = hostsallow
 
             if hostsdeny is not None:
-                arg['hostsdeny'] = hostsdeny
+                hosts['hostsdeny'] = hostsdeny
+
+            if hosts and is_scale_25_10:
+                arg.setdefault('purpose', 'DEFAULT_SHARE')
+                arg['options'] = hosts
+            else:
+                arg.update(hosts)
 
             if enabled is not None:
                 arg['enabled'] = enabled
@@ -350,7 +361,7 @@ def main():
                 arg['guestok'] = guestok
 
             if is_abe is not None:
-                arg['abe'] = is_abe
+                arg[abe_key] = is_abe
 
             if apple_encoding is not None:
                 arg['aapl_name_mangling'] = apple_encoding
@@ -412,13 +423,29 @@ def main():
 
             # For hostsallow and hostsdeny, order doesn't matter, so
             # compare them as sets.
+            hosts_info = (share_info.get('options') or {}) \
+                if is_scale_25_10 else share_info
+            hosts = {}
             if hostsallow is not None:
-                if set(hostsallow) != set(share_info['hostsallow']):
-                    arg['hostsallow'] = hostsallow
+                if set(hostsallow) != set(hosts_info.get('hostsallow') or []):
+                    hosts['hostsallow'] = hostsallow
 
             if hostsdeny is not None:
-                if set(hostsdeny) != set(share_info['hostsdeny']):
-                    arg['hostsdeny'] = hostsdeny
+                if set(hostsdeny) != set(hosts_info.get('hostsdeny') or []):
+                    hosts['hostsdeny'] = hostsdeny
+
+            if hosts and is_scale_25_10:
+                # 'options' is replaced as a whole, and validated against
+                # 'purpose': send the current options back, or they would be
+                # reset to their defaults. If the purpose itself changes, the
+                # old options don't apply to the new one.
+                if 'purpose' in arg:
+                    arg['options'] = hosts
+                else:
+                    arg['purpose'] = share_info['purpose']
+                    arg['options'] = {**hosts_info, **hosts}
+            else:
+                arg.update(hosts)
 
             if enabled is not None and \
                share_info['enabled'] != enabled:
@@ -465,8 +492,8 @@ def main():
                 arg['guestok'] = guestok
 
             if is_abe is not None and \
-               share_info['abe'] != is_abe:
-                arg['abe'] = is_abe
+               share_info.get(abe_key) != is_abe:
+                arg[abe_key] = is_abe
 
             if apple_encoding is not None and \
                share_info['aapl_name_mangling'] != apple_encoding:

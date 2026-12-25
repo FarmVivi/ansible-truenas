@@ -1,0 +1,8 @@
+bugfixes:
+  - >-
+    sharing_smb - ``hostsallow``, ``hostsdeny`` and ``abe`` failed on existing
+    shares with a ``KeyError`` on TrueNAS SCALE 25.10. That release moved the
+    host lists into the purpose-specific ``options`` dictionary and renamed
+    ``abe`` to ``access_based_share_enumeration``. The module now reads and
+    writes them in the right place, and sends the other current options back so
+    that changing a host list does not reset them.
