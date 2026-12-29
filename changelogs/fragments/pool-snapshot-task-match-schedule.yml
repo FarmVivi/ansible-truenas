@@ -1,0 +1,6 @@
+minor_changes:
+  - >-
+    pool_snapshot_task - ``match`` accepts ``minute``, ``hour``, ``day``,
+    ``month`` and ``weekday``, so that several tasks sharing a dataset and a
+    naming schema, but with different schedules and lifetimes, can be managed
+    separately.

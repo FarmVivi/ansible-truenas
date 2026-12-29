@@ -92,6 +92,32 @@ options:
             like C(daily-%Y%m%d), and identify them by the prefix, using
             C(name_format: ^daily-).
         type: str
+      minute:
+        description:
+          - Minute field of the task's schedule, compared verbatim.
+        type: str
+      hour:
+        description:
+          - Hour field of the task's schedule, compared verbatim.
+        type: str
+      day:
+        description:
+          - |
+            Day of month field of the task's schedule, compared verbatim.
+            Together with C(weekday), this tells apart several tasks that
+            share a dataset and a naming schema, e.g., daily, weekly and
+            monthly tasks that share snapshots but have different lifetimes.
+        type: str
+        aliases: ['date', 'dom']
+      month:
+        description:
+          - Month field of the task's schedule, compared verbatim.
+        type: str
+      weekday:
+        description:
+          - Day of week field of the task's schedule, compared verbatim.
+        type: str
+        aliases: ['dow']
   name_format:
     description:
       - |
@@ -164,6 +190,33 @@ EXAMPLES = '''
         day: "*"
         month: "*"
         weekday: Mon-Fri
+
+# Tasks with the same dataset, naming schema and time share one snapshot,
+# which is kept for as long as any of them requires it. Since only the
+# schedule tells them apart, include it in 'match'.
+- name: Keep nightly snapshots for a month, and monthly ones for a year
+  hosts: myhost
+  collections: arensb.truenas
+  become: yes
+  tasks:
+    - pool_snapshot_task:
+        match:
+          dataset: data/vol1
+          name_format: "^auto-"
+          day: "{{ item.day }}"
+        dataset: data/vol1
+        recursive: yes
+        name_format: "auto-%Y-%m-%d_%H-%M"
+        lifetime_value: "{{ item.value }}"
+        lifetime_unit: "{{ item.unit }}"
+        minute: "0"
+        hour: "0"
+        day: "{{ item.day }}"
+        month: "*"
+        weekday: "*"
+      loop:
+        - { day: "*", value: 1, unit: month }
+        - { day: "1", value: 1, unit: year }
 '''
 
 RETURN = '''
@@ -219,6 +272,11 @@ def main():
                            # id=dict(type='int'),
                            dataset=dict(type='str'),
                            name_format=dict(type='str'),
+                           minute=dict(type='str'),
+                           hour=dict(type='str'),
+                           day=dict(type='str', aliases=['date', 'dom']),
+                           month=dict(type='str'),
+                           weekday=dict(type='str', aliases=['dow']),
                            # recursive=dict(type='bool'),
                            # lifetime=dict(type='str'),
                        )),
@@ -329,7 +387,19 @@ def main():
         queries.append(["dataset", "=", match['dataset']])
     if 'name_format' in match and match['name_format'] is not None:
         queries.append(["naming_schema", "~", match['name_format']])
-    if len(queries) == 0:
+
+    # Schedule fields to match, keyed by middlewared's names for them.
+    match_schedule = {
+        field: match[option]
+        for option, field in (('minute', 'minute'),
+                              ('hour', 'hour'),
+                              ('day', 'dom'),
+                              ('month', 'month'),
+                              ('weekday', 'dow'))
+        if match.get(option) is not None
+    }
+
+    if len(queries) == 0 and len(match_schedule) == 0:
         # This can happen if the module spec includes some new match
         # options, but the code above doesn't parse them correctly or
         # something.
@@ -341,7 +411,11 @@ def main():
     # 'task_info' is the first matching task, which we'll use when
     # creating and updating a task.
     try:
-        matching_tasks = mw.call("pool.snapshottask.query", queries)
+        matching_tasks = [
+            task for task in mw.call("pool.snapshottask.query", queries)
+            if all(task['schedule'][field] == value
+                   for field, value in match_schedule.items())
+        ]
         if len(matching_tasks) == 0:
             # No such task
             task_info = None
