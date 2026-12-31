@@ -152,7 +152,12 @@ def main():
     current_attributes = current.get('attributes') or {}
     if any(current_attributes.get(key) != value
            for key, value in attributes.items()):
-        update['attributes'] = attributes
+        # 'attributes' is replaced as a whole. Keep the settings the caller did
+        # not declare, unless they belong to another type of service.
+        if current_attributes.get('type') == attributes['type']:
+            update['attributes'] = {**current_attributes, **attributes}
+        else:
+            update['attributes'] = attributes
 
     result = {
         'changed': bool(update),
@@ -161,8 +166,19 @@ def main():
     if not update or module.check_mode:
         module.exit_json(**result)
 
+    # alertservice.update validates its payload like a creation: name,
+    # attributes and level are required, and an omitted 'enabled' falls back to
+    # true. Send the whole service, starting from its current settings.
+    payload = {
+        'name': name,
+        'attributes': current_attributes,
+        'level': current.get('level'),
+        'enabled': current.get('enabled', True),
+    }
+    payload.update(update)
+
     try:
-        mw.call('alertservice.update', current['id'], update)
+        mw.call('alertservice.update', current['id'], payload)
     except Exception as e:
         module.fail_json(
             msg=(f'Error updating alert service {name} fields '
