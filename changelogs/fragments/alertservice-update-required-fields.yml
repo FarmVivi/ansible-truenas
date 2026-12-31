@@ -1,0 +1,9 @@
+bugfixes:
+  - >-
+    alertservice - changing an existing service failed with ``[EINVAL]
+    alert_service_update.name: Field required`` on TrueNAS SCALE 25.10.
+    ``alertservice.update`` validates its payload like a creation: ``name``,
+    ``attributes`` and ``level`` are mandatory, and an omitted ``enabled`` is
+    reset to ``true``. The module now sends the complete service, built from its
+    current settings, and keeps the attributes the caller did not declare when
+    the type is unchanged.
