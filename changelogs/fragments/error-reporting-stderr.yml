@@ -1,0 +1,4 @@
+---
+bugfixes:
+  - service, group - report the middleware error instead of failing with
+    ``AttributeError`` ('Exception' object has no attribute 'stderr').

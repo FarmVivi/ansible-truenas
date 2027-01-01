@@ -153,7 +153,7 @@ def main():
             # Group exists
             group_info = group_info[0]
     except Exception as e:
-        module.fail_json(msg=f"Error looking up group {group}: {e.stderr}")
+        module.fail_json(msg=f"Error looking up group {group}: {e}")
 
     # XXX - Mostly for debugging:
     result['group_info'] = group_info
