@@ -65,7 +65,7 @@ def main():
                           service)
             # XXX - Add ha_propagate once it's supported
         except Exception as e:
-            module.fail_json(msg=f"Error starting service {service}: {e.stderr}")
+            module.fail_json(msg=f"Error starting service {service}: {e}")
         return err
 
     def stop_service(service):
@@ -77,7 +77,7 @@ def main():
                           service)
             # XXX - Add ha_propagate once it's supported
         except Exception as e:
-            module.fail_json(msg=f"Error stopping service {service}: {e.stderr}")
+            module.fail_json(msg=f"Error stopping service {service}: {e}")
         return err
 
     def restart_service(service):
@@ -89,7 +89,7 @@ def main():
                           service)
             # XXX - Add ha_propagate once it's supported
         except Exception as e:
-            module.fail_json(msg=f"Error restarting service {service}: {e.stderr}")
+            module.fail_json(msg=f"Error restarting service {service}: {e}")
         return err
 
     def reload_service(service):
@@ -101,7 +101,7 @@ def main():
                           service)
             # XXX - Add ha_propagate once it's supported
         except Exception as e:
-            module.fail_json(msg=f"Error reloading service {service}: {e.stderr}")
+            module.fail_json(msg=f"Error reloading service {service}: {e}")
         return err
 
     module = AnsibleModule(
