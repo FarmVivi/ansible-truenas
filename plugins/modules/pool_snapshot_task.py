@@ -338,18 +338,23 @@ def main():
     lifetime_unit = {
         'hour': 'HOUR',
         'hours': 'HOUR',
+        'HOUR': 'HOUR',
         'HOURS': 'HOUR',
         'day': 'DAY',
         'days': 'DAY',
+        'DAY': 'DAY',
         'DAYS': 'DAY',
         'week': 'WEEK',
         'weeks': 'WEEK',
+        'WEEK': 'WEEK',
         'WEEKS': 'WEEK',
         'month': 'MONTH',
         'months': 'MONTH',
+        'MONTH': 'MONTH',
         'MONTHS': 'MONTH',
         'year': 'YEAR',
         'years': 'YEAR',
+        'YEAR': 'YEAR',
         'YEARS': 'YEAR',
         }[lifetime_unit]
 

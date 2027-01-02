@@ -1,0 +1,3 @@
+bugfixes:
+  - "pool_snapshot_task - ``lifetime_unit`` accepted ``HOUR``, ``DAY``, ``WEEK``,
+    ``MONTH`` and ``YEAR`` but then crashed on them with a ``KeyError``."
