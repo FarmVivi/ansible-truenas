@@ -671,7 +671,10 @@ def main():
 
                 arg['home'] = home
 
-            if ssh_authorized_keys is not None:
+            # An empty list means "no keys". Sending an empty string anyway
+            # makes middlewared require a writable home directory in a data
+            # pool, and refuse service accounts that live in /var/empty.
+            if ssh_authorized_keys:
                 arg['sshpubkey'] = "\n".join(ssh_authorized_keys)+"\n"
 
             # Look up the primary group. user.create() requires
@@ -942,7 +945,8 @@ def main():
                     # Empty set
                     old_keys = set()
                 else:
-                    old_keys = set(user_info['sshpubkey'].rstrip().split("\n"))
+                    # An empty string holds no key, not one empty key.
+                    old_keys = set(user_info['sshpubkey'].split("\n")) - {''}
 
                 # Keys might have trailing whitespace, but that
                 # doesn't make them unique.

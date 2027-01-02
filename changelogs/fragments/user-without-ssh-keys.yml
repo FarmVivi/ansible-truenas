@@ -1,0 +1,6 @@
+bugfixes:
+  - "user - an empty ``ssh_authorized_keys`` list no longer sends an empty
+    ``sshpubkey`` on creation. middlewared then required a writable home
+    directory in a data pool and refused service accounts in ``/var/empty``.
+    An account whose stored key is an empty string is no longer reported as
+    changed on every run."
